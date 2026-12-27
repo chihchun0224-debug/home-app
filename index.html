@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="居家維護小幫手" />
+  <meta name="theme-color" content="#F7F7F5" />
+  <title>居家維護小幫手</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              bg: '#F7F7F5',
+              card: '#FFFFFF',
+              sage: '#4A6B5D',
+              'sage-dark': '#3B564B',
+              'sage-light': '#E9EFECE6',
+            },
+            status: {
+              'red-bg': '#FDECEC',
+              'red-text': '#C53030',
+              'amber-bg': '#FEF5E7',
+              'amber-text': '#B7791F',
+              'green-bg': '#EAF4EE',
+              'green-text': '#2F6F4E',
+              'gray-bg': '#F0F0EE',
+              'gray-text': '#6B7280',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          boxShadow: {
+            'card': '0 2px 10px rgba(0, 0, 0, 0.03)',
+            'float': '0 6px 20px rgba(74, 107, 93, 0.35)',
+            'nav': '0 -2px 12px rgba(0, 0, 0, 0.04)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-active:active { transform: scale(0.97); }
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.5; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up { animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+    body {
+      background-color: #EAEAE6;
+      font-family: 'Inter', 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start sm:py-6">
+
+  <div id="app-shell" class="w-full max-w-[440px] min-h-screen sm:min-h-[844px] sm:h-[844px] bg-[#F7F7F5] sm:rounded-[36px] sm:shadow-2xl sm:border sm:border-black/5 flex flex-col relative overflow-hidden">
+
+    <!-- 頂部狀態與標題列 -->
+    <header class="bg-[#F7F7F5]/95 backdrop-blur-md sticky top-0 z-20 px-5 pt-6 pb-3 border-b border-black/5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold text-gray-900 tracking-tight flex items-center gap-2">
+            <span>居家維護小幫手</span>
+            <span id="sync-dot" title="同步狀態" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
+          </h1>
+          <p id="today-label" class="text-xs text-gray-500 mt-0.5">載入中...</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="loadFromSheet(true)" id="sync-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-[#FEF5E7] text-[#B7791F] font-medium tap-active transition">
+            連線同步中...
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主內容捲動區域 -->
+    <main class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-28">
+      <div id="filter-container" class="mb-4"></div>
+      <div id="list-container" class="space-y-3"></div>
+    </main>
+
+    <!-- 右下角浮動「+ 新增」按鈕 -->
+    <button onclick="openAddModal()" aria-label="新增項目"
+      class="fixed sm:absolute bottom-24 right-5 w-14 h-14 rounded-full bg-[#4A6B5D] hover:bg-[#3B564B] text-white shadow-float flex items-center justify-center tap-active transition z-30">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+    </button>
+
+    <!-- 底部固定導覽列（僅留兩欄） -->
+    <nav class="sticky sm:absolute bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-black/5 shadow-nav px-4 pt-2 pb-5 sm:pb-4 z-20">
+      <div class="grid grid-cols-2 gap-1">
+        <button onclick="switchTab('bedding')" id="tab-bedding" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition tap-active">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span class="text-[11px] font-semibold">居家寢具</span>
+        </button>
+
+        <button onclick="switchTab('replacement')" id="tab-replacement" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition tap-active">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="text-[11px] font-semibold">清潔用品</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 1. 一鍵打卡選擇執行人彈窗 -->
+    <div id="checkin-modal" class="hidden fixed sm:absolute inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[1px] animate-fade-in">
+      <div class="w-full bg-white rounded-t-[28px] p-5 pb-8 animate-slide-up shadow-2xl">
+        <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>
+        <div class="flex items-start justify-between mb-3">
+          <div>
+            <p class="text-xs font-medium text-[#4A6B5D]" id="checkin-category">居家寢具</p>
+            <h3 class="text-lg font-bold text-gray-900" id="checkin-title">床單</h3>
+          </div>
+          <button onclick="closeModal('checkin-modal')" class="p-1.5 rounded-full bg-gray-100 text-gray-500">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <p class="text-xs text-gray-500 mb-3">選擇執行人（將自動把日期更新為今天並同步至雲端）：</p>
+
+        <div class="flex flex-wrap gap-2 mb-4" id="actor-pills">
+          <button onclick="selectActor('我')" class="actor-pill px-4 py-2 rounded-full text-sm font-medium border transition tap-active">我</button>
+          <button onclick="selectActor('妙')" class="actor-pill px-4 py-2 rounded-full text-sm font-medium border transition tap-active">妙</button>
+        </div>
+
+        <input id="actor-custom" type="text" placeholder="或自行輸入名字..."
+          class="w-full px-4 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40 mb-5" />
+
+        <button onclick="confirmCheckin()"
+          class="w-full py-3.5 rounded-2xl bg-[#4A6B5D] hover:bg-[#3B564B] text-white font-semibold text-sm shadow-sm tap-active transition">
+          確認完成並同步
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. 新增 / 編輯項目彈窗 -->
+    <div id="item-modal" class="hidden fixed sm:absolute inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[1px] animate-fade-in">
+      <div class="w-full bg-white rounded-t-[28px] p-5 pb-8 animate-slide-up shadow-2xl max-h-[88vh] overflow-y-auto no-scrollbar">
+        <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="item-modal-title" class="text-lg font-bold text-gray-900">新增維護項目</h3>
+          <button onclick="closeModal('item-modal')" class="p-1.5 rounded-full bg-gray-100 text-gray-500">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <form id="item-form" onsubmit="saveItem(event)" class="space-y-4">
+          <input type="hidden" id="form-id" />
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1.5">項目類型</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="setFormType('bedding')" id="type-btn-bedding" class="py-2.5 rounded-xl text-sm font-semibold border transition">居家寢具</button>
+              <button type="button" onclick="setFormType('replacement')" id="type-btn-replacement" class="py-2.5 rounded-xl text-sm font-semibold border transition">清潔用品</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="form-category" class="block text-xs font-semibold text-gray-600 mb-1.5" id="form-category-label">房間 / 區域</label>
+            <input id="form-category" list="category-suggestions" required placeholder="例如：2F 主臥"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40" />
+            <datalist id="category-suggestions"></datalist>
+          </div>
+
+          <div>
+            <label for="form-name" class="block text-xs font-semibold text-gray-600 mb-1.5">品項名稱</label>
+            <input id="form-name" type="text" required placeholder="例如：床單、牙刷、淨水器濾芯"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="form-cycle" class="block text-xs font-semibold text-gray-600 mb-1.5">建議週期（天）</label>
+              <input id="form-cycle" type="number" min="1" max="3650" required placeholder="14"
+                class="w-full px-4 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40" />
+            </div>
+            <div>
+              <label for="form-last-date" class="block text-xs font-semibold text-gray-600 mb-1.5">上次完成日期</label>
+              <input id="form-last-date" type="date"
+                class="w-full px-3 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40" />
+            </div>
+          </div>
+
+          <div>
+            <label for="form-note" class="block text-xs font-semibold text-gray-600 mb-1.5">備註（選填）</label>
+            <input id="form-note" type="text" placeholder="型號、購買連結或注意事項"
+              class="w-full px-4 py-2.5 rounded-xl bg-[#F7F7F5] border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#4A6B5D]/40" />
+          </div>
+
+          <div class="pt-2 flex gap-2.5">
+            <button type="button" id="btn-delete-item" onclick="confirmDeleteCurrentItem()" class="hidden px-4 py-3.5 rounded-2xl bg-[#FDECEC] text-[#C53030] font-semibold text-sm tap-active">
+              刪除
+            </button>
+            <button type="submit" class="flex-1 py-3.5 rounded-2xl bg-[#4A6B5D] hover:bg-[#3B564B] text-white font-semibold text-sm tap-active transition">
+              儲存並同步
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 3. 確認刪除彈窗 -->
+    <div id="confirm-modal" class="hidden fixed sm:absolute inset-0 z-[60] flex items-center justify-center bg-black/40 backdrop-blur-[1px] px-6 animate-fade-in">
+      <div class="w-full max-w-[320px] bg-white rounded-3xl p-5 shadow-2xl text-center">
+        <h4 class="text-base font-bold text-gray-900 mb-1.5">確定要刪除嗎？</h4>
+        <p class="text-xs text-gray-500 mb-5" id="confirm-msg">刪除後將無法復原此項目。</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="closeModal('confirm-modal')" class="py-2.5 rounded-xl bg-gray-100 text-gray-700 font-semibold text-sm tap-active">取消</button>
+          <button onclick="executeDeleteItem()" class="py-2.5 rounded-xl bg-[#C53030] text-white font-semibold text-sm tap-active">確定刪除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 輕量提示 Toast -->
+    <div id="toast" class="hidden fixed sm:absolute top-20 left-1/2 -translate-x-1/2 z-[70] bg-gray-900/90 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap animate-fade-in">
+      已完成
+    </div>
+  </div>
+
+  <script>
+    // ==========================
+    // Google 試算表同步網址
+    // ==========================
+    const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbwJdQdsRDkpvcWMJWbkg9eKtWd1z7X9gcQe9OAx_rSTToErdA0yz67d15lHj0ub_fNzNQ/exec';
+
+    const TODAY = new Date();
+    TODAY.setHours(0, 0, 0, 0);
+
+    function formatDate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, days) {
+      if (!dateStr) return null;
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + Number(days));
+      return dt;
+    }
+
+    function daysAgoStr(n) {
+      const d = new Date(TODAY);
+      d.setDate(d.getDate() - n);
+      return formatDate(d);
+    }
+
+    const DEFAULT_ITEMS = [
+      // 居家寢具 - 3F 主臥
+      { id: 'bed-1', type: 'bedding', category: '3F 主臥', name: '枕頭套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-2', type: 'bedding', category: '3F 主臥', name: '被套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-3', type: 'bedding', category: '3F 主臥', name: '床單', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-4', type: 'bedding', category: '3F 主臥', name: '保潔墊', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      // 居家寢具 - 2F 主臥
+      { id: 'bed-5', type: 'bedding', category: '2F 主臥', name: '枕頭套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-6', type: 'bedding', category: '2F 主臥', name: '被套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-7', type: 'bedding', category: '2F 主臥', name: '床單', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+      { id: 'bed-8', type: 'bedding', category: '2F 主臥', name: '保潔墊', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
+
+      // 清潔用品 - 衛浴
+      { id: 'rep-1', type: 'replacement', category: '衛浴', name: '牙刷', cycleDays: 90, lastDate: daysAgoStr(95), note: '刷毛開岔就提前換' },
+      { id: 'rep-2', type: 'replacement', category: '衛浴', name: '排水孔濾網', cycleDays: 7, lastDate: daysAgoStr(5), note: '' },
+      // 清潔用品 - 廚房
+      { id: 'rep-3', type: 'replacement', category: '廚房', name: '菜瓜布', cycleDays: 21, lastDate: daysAgoStr(18), note: '' },
+      { id: 'rep-4', type: 'replacement', category: '廚房', name: '淨水器濾芯', cycleDays: 180, lastDate: daysAgoStr(120), note: '' },
+      // 清潔用品 - 家電
+      { id: 'rep-5', type: 'replacement', category: '家電', name: 'LG洗衣機槽清潔', cycleDays: 30, lastDate: daysAgoStr(32), note: '啟動筒槽清潔行程' },
+      { id: 'rep-6', type: 'replacement', category: '家電', name: 'LG洗衣機濾網', cycleDays: 14, lastDate: daysAgoStr(8), note: '' },
+      { id: 'rep-7', type: 'replacement', category: '家電', name: '冷氣濾網', cycleDays: 30, lastDate: daysAgoStr(24), note: '' },
+      // 清潔用品 - 寵物與防蟲
+      { id: 'rep-8', type: 'replacement', category: '寵物與防蟲', name: '寵物飲水機濾芯', cycleDays: 30, lastDate: daysAgoStr(28), note: '' },
+      { id: 'rep-9', type: 'replacement', category: '寵物與防蟲', name: '貓砂盆大清潔', cycleDays: 30, lastDate: daysAgoStr(10), note: '' },
+      { id: 'rep-10', type: 'replacement', category: '寵物與防蟲', name: '後院硅藻土補充', cycleDays: 30, lastDate: '', note: '雨後需檢查補灑' },
+    ];
+
+    const state = {
+      activeTab: 'bedding',
+      beddingFilter: '2F 主臥',
+      replacementFilter: '衛浴',
+      items: [...DEFAULT_ITEMS],
+      checkinItemId: null,
+      selectedActor: '我',
+      formType: 'bedding',
+      deleteTargetId: null,
+    };
+
+    // ==========================
+    // 雲端試算表同步函式
+    // ==========================
+    function setSyncStatus(status, text) {
+      const badge = document.getElementById('sync-badge');
+      const dot = document.getElementById('sync-dot');
+      if (status === 'ok') {
+        badge.textContent = text || '已與試算表同步';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-[#EAF4EE] text-[#2F6F4E] font-medium tap-active transition';
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-[#2F6F4E]';
+      } else if (status === 'loading') {
+        badge.textContent = text || '同步中...';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-[#FEF5E7] text-[#B7791F] font-medium tap-active transition';
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        badge.textContent = text || '同步失敗（點此重試）';
+        badge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-[#FDECEC] text-[#C53030] font-medium tap-active transition';
+        dot.className = 'inline-block w-2 h-2 rounded-full bg-[#C53030]';
+      }
+    }
+
+    async function loadFromSheet(showMsg = false) {
+      setSyncStatus('loading', '讀取雲端中...');
+      try {
+        const res = await fetch(SHEET_API_URL + '?t=' + Date.now());
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && data.items.length > 0) {
+          state.items = data.items.map(item => {
+            let d = item.lastDate;
+            if (d && String(d).includes('T')) {
+              const dt = new Date(d);
+              if (!isNaN(dt)) d = formatDate(dt);
+            }
+            return { ...item, lastDate: d || '' };
+          });
+          renderApp();
+          setSyncStatus('ok', '試算表已同步');
+          if (showMsg) showToast('已取得最新雲端資料');
+        } else {
+          // 試算表目前是空的：自動把預設清單寫進去初始化
+          setSyncStatus('loading', '初始化試算表...');
+          for (const item of DEFAULT_ITEMS) {
+            await syncToSheet({ action: 'upsert', item });
+          }
+          setSyncStatus('ok', '已初始化試算表');
+          if (showMsg) showToast('已將預設項目寫入試算表');
+        }
+      } catch (err) {
+        console.warn('Sheet load error:', err);
+        setSyncStatus('error', '連線失敗（點此重試）');
+        if (showMsg) showToast('無法連線試算表，請檢查網路');
+      }
+    }
+
+    async function syncToSheet(payload) {
+      setSyncStatus('loading', '寫入雲端中...');
+      try {
+        await fetch(SHEET_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        setSyncStatus('ok', '試算表已同步');
+      } catch (err) {
+        console.warn('Sheet write error:', err);
+        setSyncStatus('error', '寫入失敗（點此重試）');
+      }
+    }
+
+    // ==========================
+    // 狀態計算與畫面渲染
+    // ==========================
+    function getItemStatus(item) {
+      if (!item.lastDate) {
+        return {
+          code: 'unset',
+          label: '未設定',
+          nextDateStr: '—',
+          diffText: '請點此設定日期',
+          priority: 3,
+          badgeClass: 'bg-[#F0F0EE] text-[#6B7280]',
+          borderAccent: 'border-gray-100'
+        };
+      }
+      const nextDt = addDays(item.lastDate, item.cycleDays || 14);
+      const nextDateStr = formatDate(nextDt);
+      const diffDays = Math.round((nextDt.getTime() - TODAY.getTime()) / (1000 * 60 * 60 * 24));
+
+      if (diffDays < 0) {
+        return {
+          code: 'overdue',
+          label: '已逾期',
+          nextDateStr,
+          diffText: `已逾期 ${Math.abs(diffDays)} 天`,
+          priority: 0,
+          badgeClass: 'bg-[#FDECEC] text-[#C53030]',
+          borderAccent: 'border-[#FDECEC]'
+        };
+      }
+      if (diffDays <= 7) {
+        return {
+          code: 'soon',
+          label: '即將到期',
+          nextDateStr,
+          diffText: diffDays === 0 ? '今天到期' : `剩餘 ${diffDays} 天`,
+          priority: 1,
+          badgeClass: 'bg-[#FEF5E7] text-[#B7791F]',
+          borderAccent: 'border-[#FEF5E7]'
+        };
+      }
+      return {
+        code: 'ok',
+        label: '正常',
+        nextDateStr,
+        diffText: `剩餘 ${diffDays} 天`,
+        priority: 2,
+        badgeClass: 'bg-[#EAF4EE] text-[#2F6F4E]',
+        borderAccent: 'border-gray-100'
+      };
+    }
+
+    function renderApp() {
+      const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+      document.getElementById('today-label').textContent =
+        `${TODAY.getFullYear()} 年 ${TODAY.getMonth() + 1} 月 ${TODAY.getDate()} 日（週${weekdays[TODAY.getDay()]}）`;
+
+      updateTabStyles();
+      if (state.activeTab === 'bedding') renderBeddingTab();
+      else renderReplacementTab();
+    }
+
+    function updateTabStyles() {
+      ['bedding', 'replacement'].forEach(tab => {
+        const btn = document.getElementById(`tab-${tab}`);
+        if (tab === state.activeTab) {
+          btn.className = 'tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[#4A6B5D] bg-[#E9EFECE6] transition tap-active';
+        } else {
+          btn.className = 'tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-gray-400 hover:text-gray-600 transition tap-active';
+        }
+      });
+    }
+
+    function renderFilterPills(categories, active, onClickFnName) {
+      return `
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          ${categories.map(cat => {
+            const isActive = cat === active;
+            return `
+              <button onclick="${onClickFnName}('${cat}')"
+                class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition tap-active ${
+                  isActive
+                    ? 'bg-[#4A6B5D] text-white shadow-sm'
+                    : 'bg-white text-gray-600 border border-black/5 hover:bg-gray-50'
+                }">
+                ${cat}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderItemCard(item, actionText) {
+      const st = getItemStatus(item);
+      return `
+        <div class="bg-white rounded-2xl p-4 shadow-card border ${st.borderAccent} flex items-center justify-between gap-3 transition">
+          <div onclick="openEditModal('${item.id}')" class="flex-1 min-w-0 cursor-pointer tap-active">
+            <div class="flex items-center gap-2 mb-1 flex-wrap">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-[#F7F7F5] text-gray-500">${item.category}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${st.badgeClass}">${st.label} · ${st.diffText}</span>
+            </div>
+            <h3 class="text-[15px] font-bold text-gray-900 truncate">${item.name}</h3>
+            <div class="mt-1.5 flex items-center gap-3 text-[11px] text-gray-500 flex-wrap">
+              <span>週期 ${item.cycleDays} 天</span>
+              <span>上次：${item.lastDate || '未填'}</span>
+              <span>下次：${st.nextDateStr}</span>
+            </div>
+          </div>
+
+          <button onclick="openCheckinModal('${item.id}')"
+            class="shrink-0 px-3.5 py-2.5 rounded-xl bg-[#4A6B5D] hover:bg-[#3B564B] text-white text-xs font-semibold shadow-sm tap-active transition flex flex-col items-center justify-center leading-tight">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>${actionText}</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderBeddingTab() {
+      const items = state.items.filter(i => i.type === 'bedding');
+      const categories = ['2F 主臥', '3F 主臥', ...new Set(items.map(i => i.category).filter(c => c !== '3F 主臥' && c !== '2F 主臥'))];
+      document.getElementById('filter-container').innerHTML = renderFilterPills(categories, state.beddingFilter, 'setBeddingFilter');
+
+      const beddingOrder = ['枕頭套', '被套', '被單', '床單', '保潔墊'];
+      const filtered = items
+        .filter(i => i.category === state.beddingFilter)
+        .sort((a, b) => {
+          const idxA = beddingOrder.indexOf(a.name);
+          const idxB = beddingOrder.indexOf(b.name);
+          const orderA = idxA === -1 ? 99 : idxA;
+          const orderB = idxB === -1 ? 99 : idxB;
+          return orderA - orderB;
+        });
+
+      const container = document.getElementById('list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">此區域尚無寢具項目</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(i => renderItemCard(i, '已清洗')).join('');
+    }
+
+    function renderReplacementTab() {
+      const items = state.items.filter(i => i.type === 'replacement');
+      const categories = ['衛浴', '廚房', '家電', '寵物與防蟲', ...new Set(items.map(i => i.category).filter(c => !['衛浴','廚房','家電','寵物與防蟲'].includes(c)))];
+      document.getElementById('filter-container').innerHTML = renderFilterPills(categories, state.replacementFilter, 'setReplacementFilter');
+
+      const filtered = items
+        .filter(i => i.category === state.replacementFilter)
+        .sort((a, b) => getItemStatus(a).priority - getItemStatus(b).priority);
+
+      const container = document.getElementById('list-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-gray-400 text-sm">此分類尚無汰換項目</div>`;
+        return;
+      }
+      container.innerHTML = filtered.map(i => renderItemCard(i, '已更換')).join('');
+    }
+
+    // ==========================
+    // 互動函式
+    // ==========================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      renderApp();
+    }
+
+    function setBeddingFilter(cat) {
+      state.beddingFilter = cat;
+      renderBeddingTab();
+    }
+
+    function setReplacementFilter(cat) {
+      state.replacementFilter = cat;
+      renderReplacementTab();
+    }
+
+    function openCheckinModal(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      state.checkinItemId = itemId;
+      document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '居家寢具' : '清潔用品'} · ${item.category}`;
+      document.getElementById('checkin-title').textContent = item.name;
+      document.getElementById('actor-custom').value = '';
+      selectActor(state.selectedActor || '我');
+      document.getElementById('checkin-modal').classList.remove('hidden');
+    }
+
+    function selectActor(name) {
+      state.selectedActor = name;
+      document.querySelectorAll('.actor-pill').forEach(btn => {
+        if (btn.textContent.trim() === name) {
+          btn.className = 'actor-pill px-4 py-2 rounded-full text-sm font-semibold border border-[#4A6B5D] bg-[#4A6B5D] text-white transition tap-active';
+        } else {
+          btn.className = 'actor-pill px-4 py-2 rounded-full text-sm font-medium border border-gray-200 bg-white text-gray-700 transition tap-active';
+        }
+      });
+    }
+
+    async function confirmCheckin() {
+      const item = state.items.find(i => i.id === state.checkinItemId);
+      if (!item) return;
+      const customName = document.getElementById('actor-custom').value.trim();
+      const actor = customName || state.selectedActor || '我';
+      const todayStr = formatDate(TODAY);
+      const actionLabel = item.type === 'bedding' ? '已清洗' : '已更換';
+
+      const updatedItem = { ...item, lastDate: todayStr };
+      state.items = state.items.map(i => i.id === item.id ? updatedItem : i);
+
+      closeModal('checkin-modal');
+      renderApp();
+      showToast(`已更新：${actor} ${actionLabel}「${item.name}」`);
+
+      await syncToSheet({ action: 'upsert', item: updatedItem });
+    }
+
+    function setFormType(type) {
+      state.formType = type;
+      const bBtn = document.getElementById('type-btn-bedding');
+      const rBtn = document.getElementById('type-btn-replacement');
+      const label = document.getElementById('form-category-label');
+      const datalist = document.getElementById('category-suggestions');
+
+      if (type === 'bedding') {
+        bBtn.className = 'py-2.5 rounded-xl text-sm font-semibold border border-[#4A6B5D] bg-[#4A6B5D] text-white transition';
+        rBtn.className = 'py-2.5 rounded-xl text-sm font-semibold border border-gray-200 bg-white text-gray-600 transition';
+        label.textContent = '房間 / 區域';
+        datalist.innerHTML = ['2F 主臥', '3F 主臥'].map(v => `<option value="${v}">`).join('');
+      } else {
+        rBtn.className = 'py-2.5 rounded-xl text-sm font-semibold border border-[#4A6B5D] bg-[#4A6B5D] text-white transition';
+        bBtn.className = 'py-2.5 rounded-xl text-sm font-semibold border border-gray-200 bg-white text-gray-600 transition';
+        label.textContent = '居家分類';
+        datalist.innerHTML = ['衛浴', '廚房', '家電', '寵物與防蟲'].map(v => `<option value="${v}">`).join('');
+      }
+    }
+
+    function openAddModal() {
+      document.getElementById('item-modal-title').textContent = '新增維護項目';
+      document.getElementById('form-id').value = '';
+      document.getElementById('form-category').value = state.activeTab === 'bedding' ? state.beddingFilter : state.replacementFilter;
+      document.getElementById('form-name').value = '';
+      document.getElementById('form-cycle').value = '14';
+      document.getElementById('form-last-date').value = formatDate(TODAY);
+      document.getElementById('form-note').value = '';
+      document.getElementById('btn-delete-item').classList.add('hidden');
+      setFormType(state.activeTab);
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('item-modal-title').textContent = '編輯維護項目';
+      document.getElementById('form-id').value = item.id;
+      document.getElementById('form-category').value = item.category;
+      document.getElementById('form-name').value = item.name;
+      document.getElementById('form-cycle').value = item.cycleDays;
+      document.getElementById('form-last-date').value = item.lastDate || '';
+      document.getElementById('form-note').value = item.note || '';
+      document.getElementById('btn-delete-item').classList.remove('hidden');
+      setFormType(item.type);
+      document.getElementById('item-modal').classList.remove('hidden');
+    }
+
+    async function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('form-id').value || ('item-' + Date.now());
+      const newItem = {
+        id,
+        type: state.formType,
+        category: document.getElementById('form-category').value.trim(),
+        name: document.getElementById('form-name').value.trim(),
+        cycleDays: Math.max(1, Number(document.getElementById('form-cycle').value) || 14),
+        lastDate: document.getElementById('form-last-date').value || '',
+        note: document.getElementById('form-note').value.trim(),
+      };
+
+      const exists = state.items.some(i => i.id === id);
+      if (exists) {
+        state.items = state.items.map(i => i.id === id ? newItem : i);
+      } else {
+        state.items = [...state.items, newItem];
+      }
+
+      closeModal('item-modal');
+      state.activeTab = newItem.type;
+      renderApp();
+      showToast(exists ? '已更新項目' : '已新增項目');
+
+      await syncToSheet({ action: 'upsert', item: newItem });
+    }
+
+    function confirmDeleteCurrentItem() {
+      const id = document.getElementById('form-id').value;
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      state.deleteTargetId = id;
+      document.getElementById('confirm-msg').textContent = `確定要刪除「${item.name}」嗎？刪除後無法復原。`;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    async function executeDeleteItem() {
+      const id = state.deleteTargetId;
+      if (!id) return;
+      state.items = state.items.filter(i => i.id !== id);
+      state.deleteTargetId = null;
+      closeModal('confirm-modal');
+      closeModal('item-modal');
+      renderApp();
+      showToast('已刪除項目');
+
+      await syncToSheet({ action: 'delete', id });
+    }
+
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    // 啟動：先渲染預設畫面，再自動連線 Google 試算表同步
+    renderApp();
+    loadFromSheet(false);
+  </script>
+</body>
+</html>
