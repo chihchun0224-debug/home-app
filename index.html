@@ -113,7 +113,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
           </svg>
-          <span class="text-[11px] font-semibold">居家寢具</span>
+          <span class="text-[11px] font-semibold">織物清洗</span>
         </button>
 
         <button onclick="switchTab('replacement')" id="tab-replacement" class="tab-btn flex flex-col items-center justify-center py-1.5 rounded-xl transition tap-active">
@@ -131,7 +131,7 @@
         <div class="w-10 h-1 bg-gray-200 rounded-full mx-auto mb-4"></div>
         <div class="flex items-start justify-between mb-3">
           <div>
-            <p class="text-xs font-medium text-[#4A6B5D]" id="checkin-category">居家寢具</p>
+            <p class="text-xs font-medium text-[#4A6B5D]" id="checkin-category">織物清洗</p>
             <h3 class="text-lg font-bold text-gray-900" id="checkin-title">床單</h3>
           </div>
           <button onclick="closeModal('checkin-modal')" class="p-1.5 rounded-full bg-gray-100 text-gray-500">
@@ -173,7 +173,7 @@
           <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1.5">項目類型</label>
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="setFormType('bedding')" id="type-btn-bedding" class="py-2.5 rounded-xl text-sm font-semibold border transition">居家寢具</button>
+              <button type="button" onclick="setFormType('bedding')" id="type-btn-bedding" class="py-2.5 rounded-xl text-sm font-semibold border transition">織物清洗</button>
               <button type="button" onclick="setFormType('replacement')" id="type-btn-replacement" class="py-2.5 rounded-xl text-sm font-semibold border transition">清潔用品</button>
             </div>
           </div>
@@ -271,12 +271,12 @@
     }
 
     const DEFAULT_ITEMS = [
-      // 居家寢具 - 3F 主臥
+      // 織物清洗 - 3F 主臥
       { id: 'bed-1', type: 'bedding', category: '3F 主臥', name: '枕頭套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-2', type: 'bedding', category: '3F 主臥', name: '被套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-3', type: 'bedding', category: '3F 主臥', name: '床單', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-4', type: 'bedding', category: '3F 主臥', name: '保潔墊', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
-      // 居家寢具 - 2F 主臥
+      // 織物清洗 - 2F 主臥
       { id: 'bed-5', type: 'bedding', category: '2F 主臥', name: '枕頭套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-6', type: 'bedding', category: '2F 主臥', name: '被套', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-7', type: 'bedding', category: '2F 主臥', name: '床單', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
@@ -562,7 +562,7 @@
       const item = state.items.find(i => i.id === itemId);
       if (!item) return;
       state.checkinItemId = itemId;
-      document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '居家寢具' : '清潔用品'} · ${item.category}`;
+      document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '織物清洗' : '清潔用品'} · ${item.category}`;
       document.getElementById('checkin-title').textContent = item.name;
       document.getElementById('actor-custom').value = '';
       selectActor(state.selectedActor || '我');
