@@ -142,7 +142,7 @@
         <p class="text-xs text-gray-500 mb-3">選擇執行人（將自動把日期更新為今天並同步至雲端）：</p>
 
         <div class="flex flex-wrap gap-2 mb-4" id="actor-pills">
-          <button onclick="selectActor('我')" class="actor-pill px-4 py-2 rounded-full text-sm font-medium border transition tap-active">我</button>
+          <button onclick="selectActor('鈞')" class="actor-pill px-4 py-2 rounded-full text-sm font-medium border transition tap-active">鈞</button>
           <button onclick="selectActor('妙')" class="actor-pill px-4 py-2 rounded-full text-sm font-medium border transition tap-active">妙</button>
         </div>
 
@@ -304,7 +304,7 @@
       replacementFilter: '衛浴',
       items: [...DEFAULT_ITEMS],
       checkinItemId: null,
-      selectedActor: '我',
+      selectedActor: '鈞',
       formType: 'bedding',
       deleteTargetId: null,
     };
@@ -565,7 +565,7 @@
       document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '織物清洗' : '用品更換'} · ${item.category}`;
       document.getElementById('checkin-title').textContent = item.name;
       document.getElementById('actor-custom').value = '';
-      selectActor(state.selectedActor || '我');
+      selectActor(state.selectedActor || '鈞');
       document.getElementById('checkin-modal').classList.remove('hidden');
     }
 
@@ -584,7 +584,7 @@
       const item = state.items.find(i => i.id === state.checkinItemId);
       if (!item) return;
       const customName = document.getElementById('actor-custom').value.trim();
-      const actor = customName || state.selectedActor || '我';
+      const actor = customName || state.selectedActor || '鈞';
       const todayStr = formatDate(TODAY);
       const actionLabel = item.type === 'bedding' ? '已清洗' : '已更換';
 
