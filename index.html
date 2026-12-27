@@ -120,7 +120,7 @@
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          <span class="text-[11px] font-semibold">清潔用品</span>
+          <span class="text-[11px] font-semibold">用品更換</span>
         </button>
       </div>
     </nav>
@@ -174,7 +174,7 @@
             <label class="block text-xs font-semibold text-gray-600 mb-1.5">項目類型</label>
             <div class="grid grid-cols-2 gap-2">
               <button type="button" onclick="setFormType('bedding')" id="type-btn-bedding" class="py-2.5 rounded-xl text-sm font-semibold border transition">織物清洗</button>
-              <button type="button" onclick="setFormType('replacement')" id="type-btn-replacement" class="py-2.5 rounded-xl text-sm font-semibold border transition">清潔用品</button>
+              <button type="button" onclick="setFormType('replacement')" id="type-btn-replacement" class="py-2.5 rounded-xl text-sm font-semibold border transition">用品更換</button>
             </div>
           </div>
 
@@ -282,17 +282,17 @@
       { id: 'bed-7', type: 'bedding', category: '3F', name: '床單', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
       { id: 'bed-8', type: 'bedding', category: '3F', name: '保潔墊', cycleDays: 30, lastDate: daysAgoStr(0), note: '' },
 
-      // 清潔用品 - 衛浴
+      // 用品更換 - 衛浴
       { id: 'rep-1', type: 'replacement', category: '衛浴', name: '牙刷', cycleDays: 90, lastDate: daysAgoStr(95), note: '刷毛開岔就提前換' },
       { id: 'rep-2', type: 'replacement', category: '衛浴', name: '排水孔濾網', cycleDays: 7, lastDate: daysAgoStr(5), note: '' },
-      // 清潔用品 - 廚房
+      // 用品更換 - 廚房
       { id: 'rep-3', type: 'replacement', category: '廚房', name: '菜瓜布', cycleDays: 21, lastDate: daysAgoStr(18), note: '' },
       { id: 'rep-4', type: 'replacement', category: '廚房', name: '淨水器濾芯', cycleDays: 180, lastDate: daysAgoStr(120), note: '' },
-      // 清潔用品 - 家電
+      // 用品更換 - 家電
       { id: 'rep-5', type: 'replacement', category: '家電', name: 'LG洗衣機槽清潔', cycleDays: 30, lastDate: daysAgoStr(32), note: '啟動筒槽清潔行程' },
       { id: 'rep-6', type: 'replacement', category: '家電', name: 'LG洗衣機濾網', cycleDays: 14, lastDate: daysAgoStr(8), note: '' },
       { id: 'rep-7', type: 'replacement', category: '家電', name: '冷氣濾網', cycleDays: 30, lastDate: daysAgoStr(24), note: '' },
-      // 清潔用品 - 寵物與防蟲
+      // 用品更換 - 寵物與防蟲
       { id: 'rep-8', type: 'replacement', category: '寵物與防蟲', name: '寵物飲水機濾芯', cycleDays: 30, lastDate: daysAgoStr(28), note: '' },
       { id: 'rep-9', type: 'replacement', category: '寵物與防蟲', name: '貓砂盆大清潔', cycleDays: 30, lastDate: daysAgoStr(10), note: '' },
       { id: 'rep-10', type: 'replacement', category: '寵物與防蟲', name: '後院硅藻土補充', cycleDays: 30, lastDate: '', note: '雨後需檢查補灑' },
@@ -562,7 +562,7 @@
       const item = state.items.find(i => i.id === itemId);
       if (!item) return;
       state.checkinItemId = itemId;
-      document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '織物清洗' : '清潔用品'} · ${item.category}`;
+      document.getElementById('checkin-category').textContent = `${item.type === 'bedding' ? '織物清洗' : '用品更換'} · ${item.category}`;
       document.getElementById('checkin-title').textContent = item.name;
       document.getElementById('actor-custom').value = '';
       selectActor(state.selectedActor || '我');
