@@ -525,7 +525,7 @@
 
     function renderReplacementTab() {
       const items = state.items.filter(i => i.type === 'replacement');
-      const categories = ['衛浴', '廚房', '家電', '寵物與防蟲', ...new Set(items.map(i => i.category).filter(c => !['衛浴','廚房','家電','寵物與防蟲'].includes(c)))];
+      const categories = ['衛浴', '廚房', '家電', '寵物', '後院', ...new Set(items.map(i => i.category).filter(c => !['衛浴','廚房','家電','寵物','後院'].includes(c)))];
       document.getElementById('filter-container').innerHTML = renderFilterPills(categories, state.replacementFilter, 'setReplacementFilter');
 
       const filtered = items
