@@ -501,7 +501,7 @@
 
     function renderBeddingTab() {
       const items = state.items.filter(i => i.type === 'bedding');
-      const categories = ['2F', '3F', ...new Set(items.map(i => i.category).filter(c => c !== '3F' && c !== '2F'))];
+      const categories = ['2F', '3F', ...new Set(items.map(i => i.category).filter(c => c !== '2F' && c !== '3F'))];
       document.getElementById('filter-container').innerHTML = renderFilterPills(categories, state.beddingFilter, 'setBeddingFilter');
 
       const beddingOrder = ['枕頭套', '被套', '被單', '床單', '保潔墊'];
